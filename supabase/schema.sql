@@ -35,6 +35,11 @@ drop policy if exists "Students can insert their own exam submission" on public.
 drop policy if exists "Teachers can view all exam submissions" on public.exam_submissions;
 drop policy if exists "Teachers can delete exam submissions" on public.exam_submissions;
 
+-- กำหนดสิทธิ์ระดับตารางให้นักเรียน (anon) เพิ่มข้อมูลได้อย่างเดียว (ห้าม SELECT/DELETE ตรง)
+grant usage on schema public to anon, authenticated;
+grant insert on table public.exam_submissions to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 create policy "Students can insert their own exam submission"
   on public.exam_submissions
   for insert
