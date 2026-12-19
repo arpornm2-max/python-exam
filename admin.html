@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้าสำหรับครูผู้สอน — ระบบสอบข้อเขียนภาษา Python</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner" style="max-inline-size: 1180px;">
+      <a href="index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">Py</div>
+        <div>
+          <p class="brand-title">ระบบจัดการผลสอบ (สำหรับครูผู้สอน)</p>
+          <p class="brand-sub">ดูผลคะแนน ตรวจคำตอบรายข้อ และส่งออกไฟล์ CSV</p>
+        </div>
+      </a>
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <a href="index.html" class="btn btn--secondary btn--sm">← กลับหน้าทำข้อสอบ</a>
+        <button type="button" id="logout-btn" class="btn btn--danger btn--sm" hidden>ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container container--wide">
+    <div id="admin-demo-banner" class="banner banner--warning" hidden>
+      <span aria-hidden="true">⚠️</span>
+      <div>
+        <strong>โหมดทดสอบในเครื่อง (Local Demo):</strong>
+        กำลังแสดงผลสอบที่บันทึกไว้ในเบราว์เซอร์เครื่องนี้ หากต้องการเก็บรวมทุกเครื่องผ่านอินเทอร์เน็ต
+        ให้ตั้งค่า <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> ในไฟล์ <code>js/config.js</code>
+        (ดูคู่มือในไฟล์ <code>README.md</code>)
+      </div>
+    </div>
+
+    <!-- ================================================================
+         ส่วนที่ 1: ฟอร์มใส่รหัสผ่านครูผู้สอน
+         ================================================================ -->
+    <section id="view-login" class="card" style="max-inline-size: 460px; margin-inline: auto;" aria-labelledby="login-heading">
+      <h1 id="login-heading" style="margin-top: 0; margin-bottom: 0.35rem;">เข้าสู่ระบบครูผู้สอน</h1>
+      <p style="margin-top: 0; color: var(--text-muted); margin-bottom: 1.25rem;">
+        กรุณากรอกรหัสผ่านครูผู้สอนเพื่อดูผลสอบและตรวจคำตอบนักเรียน
+      </p>
+
+      <div id="login-error-banner" class="banner banner--danger" role="alert" hidden>
+        <span aria-hidden="true">❌</span>
+        <span id="login-error-text"></span>
+      </div>
+
+      <form id="teacher-login-form" class="form-grid" novalidate aria-labelledby="login-heading">
+        <div class="field">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label for="teacher-password">รหัสผ่านครูผู้สอน <span class="required-mark" aria-hidden="true">*</span></label>
+            <button type="button" id="toggle-password-btn" class="btn btn--secondary btn--sm" aria-pressed="false" style="min-block-size: 34px; padding: 0.2rem 0.6rem;">
+              แสดงรหัสผ่าน
+            </button>
+          </div>
+          <input
+            type="password"
+            id="teacher-password"
+            name="password"
+            required
+            autocomplete="current-password"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            placeholder="กรอกรหัสผ่านครูผู้สอน"
+          >
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn btn--primary btn--full">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+    </section>
+
+    <!-- ================================================================
+         ส่วนที่ 2: แดชบอร์ดผลสอบทั้งหมด
+         ================================================================ -->
+    <section id="view-dashboard" hidden aria-labelledby="dashboard-heading">
+      <h1 id="dashboard-heading" class="visually-hidden">สรุปผลสอบนักเรียนทั้งหมด</h1>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">จำนวนผู้ส่งข้อสอบ</div>
+          <div id="kpi-total" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">คะแนนเฉลี่ย (เต็ม 10)</div>
+          <div id="kpi-avg" class="kpi-value">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">คะแนนสูงสุด</div>
+          <div id="kpi-max" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">มีประวัติสลับจอ / ออกเต็มจอ</div>
+          <div id="kpi-flagged" class="kpi-value" style="color: var(--danger);">0</div>
+        </div>
+      </div>
+
+      <!-- แถบค้นหาและกรองข้อมูล -->
+      <div class="card" style="padding: 1.25rem;">
+        <search>
+          <form id="filter-form" class="toolbar" aria-label="ค้นหาและกรองผลสอบ">
+            <div class="field">
+              <label for="search-query">ค้นหาชื่อ หรือ เลขที่</label>
+              <input
+                type="search"
+                id="search-query"
+                name="q"
+                placeholder="พิมพ์ชื่อนักเรียน หรือ เลขที่..."
+                autocorrect="off"
+                spellcheck="false"
+              >
+            </div>
+
+            <div class="field" style="flex: 0 1 200px;">
+              <label for="filter-class">กรองตามชั้นเรียน</label>
+              <select id="filter-class" name="class_filter">
+                <option value="">ทุกชั้นเรียน</option>
+              </select>
+            </div>
+
+            <div class="toolbar-actions">
+              <button type="button" id="refresh-btn" class="btn btn--secondary">รีเฟรชข้อมูล</button>
+              <button type="button" id="export-csv-btn" class="btn btn--success">ส่งออก CSV (Excel)</button>
+            </div>
+          </form>
+        </search>
+
+        <div id="dashboard-status" class="banner banner--info" role="status" hidden></div>
+
+        <!-- ตารางผลสอบแบบ Responsive (@container + sticky headers) -->
+        <div tabindex="0" role="region" aria-labelledby="submissions-caption" class="table-wrapper">
+          <table class="data-table">
+            <caption id="submissions-caption">รายชื่อและคะแนนผู้เข้าสอบทั้งหมด (<span id="table-count">0</span> รายการ)</caption>
+            <thead>
+              <tr>
+                <th scope="col">ชื่อ - นามสกุล</th>
+                <th scope="col">ชั้น</th>
+                <th scope="col">เลขที่</th>
+                <th scope="col">คะแนน</th>
+                <th scope="col">เวลาที่ใช้</th>
+                <th scope="col">แจ้งเตือนสลับจอ</th>
+                <th scope="col">เวลาส่ง</th>
+                <th scope="col">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="submissions-tbody">
+              <tr>
+                <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                  กำลังโหลดข้อมูล...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    ระบบจัดการผลสอบสำหรับครูผู้สอน • GitHub Pages + Supabase
+  </footer>
+
+  <!-- Modal ดูรายละเอียดคำตอบทั้ง 10 ข้อของนักเรียนรายบุคคล -->
+  <dialog id="detail-dialog" class="dialog--wide" closedby="any" aria-labelledby="detail-dialog-title">
+    <h1 id="detail-dialog-title" class="dialog-title">รายละเอียดคำตอบนักเรียน</h1>
+    <div id="detail-meta" class="dialog-body" style="margin-bottom: 1rem;"></div>
+    <div id="detail-answers-list" class="answer-review-list"></div>
+    <form method="dialog" class="dialog-actions" style="margin-top: 1.25rem;">
+      <button value="close" class="btn btn--primary" autofocus>ปิดหน้าต่าง</button>
+    </form>
+  </dialog>
+
+  <!-- Modal ยืนยันการลบรายการผลสอบ -->
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <h1 id="delete-dialog-title" class="dialog-title">ยืนยันการลบข้อมูลผลสอบ?</h1>
+    <div class="dialog-body">
+      <p id="delete-dialog-desc" style="margin: 0;">คุณต้องการลบผลสอบรายการนี้ใช่หรือไม่? การลบไม่สามารถย้อนกลับได้</p>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn--secondary" autofocus>ยกเลิก</button>
+      <button value="delete" class="btn btn--danger">ยืนยันการลบ</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

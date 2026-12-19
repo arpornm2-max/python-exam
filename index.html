@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบสอบข้อเขียน วิชาภาษา Python (10 ข้อ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ส่วนหัวเว็บไซต์ (ซ่อนอัตโนมัติระหว่างทำข้อสอบเพื่อป้องกันการกดออก) -->
+  <header id="site-header" class="site-header">
+    <div class="site-header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">Py</div>
+        <div>
+          <p class="brand-title" id="header-exam-title">แบบทดสอบข้อเขียน วิชาภาษา Python</p>
+          <p class="brand-sub" id="header-exam-subtitle">ข้อสอบแบบเขียนตอบ 10 ข้อ | ข้อละ 1 คะแนน | เวลาข้อละ 2 นาที</p>
+        </div>
+      </div>
+      <a href="admin.html" class="btn btn--secondary btn--sm">สำหรับครูผู้สอน</a>
+    </div>
+  </header>
+
+  <!-- แถบควบคุมระหว่างทำข้อสอบ (แสดงเฉพาะขณะสอบ) -->
+  <div id="exam-topbar" class="exam-topbar" hidden>
+    <div class="exam-topbar-inner">
+      <div class="student-pill">
+        <span class="lock-badge" aria-label="สถานะล็อกหน้าจอสอบ">🔒 ล็อกหน้าจอสอบ</span>
+        <span id="topbar-student-info">-</span>
+      </div>
+      <div id="timer-box" class="timer-box" aria-live="off" aria-label="เวลาที่เหลือของข้อนี้">
+        <span aria-hidden="true">⏱</span>
+        <span id="timer-display">02:00</span>
+      </div>
+    </div>
+    <div class="timer-progress-track" aria-hidden="true">
+      <div id="timer-progress-bar" class="timer-progress-bar"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- แจ้งเตือนโหมดทดสอบ (แสดงเฉพาะกรณียังไม่ตั้งค่า Supabase) -->
+    <div id="demo-mode-banner" class="banner banner--warning" hidden>
+      <span aria-hidden="true">⚠️</span>
+      <div>
+        <strong>โหมดทดสอบในเครื่อง (Local Demo):</strong>
+        ยังไม่ได้ใส่ค่า <code>SUPABASE_URL</code> และ <code>SUPABASE_ANON_KEY</code> ในไฟล์ <code>js/config.js</code>
+        ผลสอบจะถูกเก็บชั่วคราวในเบราว์เซอร์เครื่องนี้ (ดูได้ในหน้า "สำหรับครูผู้สอน")
+      </div>
+    </div>
+
+    <!-- ================================================================
+         หน้าจอที่ 1: ลงทะเบียนนักเรียน & กติกาการสอบ
+         ================================================================ -->
+    <section id="view-intro" class="card" aria-labelledby="intro-heading">
+      <h1 id="intro-heading" style="margin-top: 0; margin-bottom: 0.4rem;">ลงทะเบียนเข้าทำข้อสอบ</h1>
+      <p style="margin-top: 0; color: var(--text-muted); margin-bottom: 1.25rem;">
+        กรุณากรอกชื่อ ชั้น และเลขที่ให้ถูกต้องก่อนเริ่มทำข้อสอบ
+      </p>
+
+      <div class="rules-box">
+        <h2>กติกาการสอบ (โปรดอ่านก่อนเริ่ม)</h2>
+        <ul class="rules-list">
+          <li>ข้อสอบมีทั้งหมด <strong>10 ข้อ (แสดงแบบสุ่มสลับข้อ)</strong> เป็นข้อสอบแบบ <strong>เขียนตอบ</strong> ข้อละ <strong>1 คะแนน</strong> (รวม 10 คะแนน) และ<strong>ต้องพิมพ์คำตอบทุกข้อ</strong></li>
+          <li>จำกัดเวลาทำข้อสอบ <strong>ข้อละ 2 นาที</strong> เมื่อหมดเวลาในแต่ละข้อ ระบบจะบันทึกคำตอบและเปลี่ยนไปยังข้อถัดไปโดยอัตโนมัติ (ไม่สามารถย้อนกลับได้)</li>
+          <li><strong>เมื่อกดเริ่มทำข้อสอบ ระบบจะเข้าสู่โหมดเต็มจอและล็อกหน้าจอ</strong> ไม่สามารถปิดหรือสลับหน้าต่างได้จนกว่าจะทำครบทั้ง 10 ข้อ</li>
+          <li>การพยายามออกจากโหมดเต็มจอ สลับแท็บ หรือรีเฟรชหน้าเว็บ จะถูกบันทึกสถิติส่งให้ครูผู้สอนโดยอัตโนมัติ</li>
+          <li>หลังส่งครบ 10 ข้อ ระบบจะตรวจให้คะแนนและบันทึกผลโดยอัตโนมัติ</li>
+        </ul>
+      </div>
+
+      <form id="student-form" class="form-grid" novalidate aria-labelledby="intro-heading">
+        <div class="field">
+          <label for="student-name">
+            ชื่อ - นามสกุล <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <span id="student-name-hint" class="hint">กรอกชื่อ-นามสกุลจริง เช่น นายสมชาย ใจดี หรือ นางสาวสมหญิง ใจดี</span>
+          <input
+            type="text"
+            id="student-name"
+            name="student_name"
+            required
+            minlength="2"
+            maxlength="100"
+            autocomplete="name"
+            enterkeyhint="next"
+            aria-describedby="student-name-hint"
+            data-error="student-name-error"
+            placeholder="กรอกชื่อ-นามสกุล"
+          >
+          <div id="student-name-error" class="error-msg">
+            <span role="img" aria-label="ข้อผิดพลาด">❌</span> กรุณากรอกชื่อ-นามสกุล (อย่างน้อย 2 ตัวอักษร)
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="student-class">
+              ชั้น ม.6 ห้อง <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <span id="student-class-hint" class="hint">กรอกเลขห้อง เช่น 1, 2, 3</span>
+            <div class="input-prefix-group">
+              <span class="input-prefix" aria-hidden="true">ชั้น ม.6 ห้อง</span>
+              <input
+                type="text"
+                id="student-class"
+                name="student_class"
+                required
+                inputmode="numeric"
+                pattern="\d{1,2}"
+                maxlength="2"
+                enterkeyhint="next"
+                aria-describedby="student-class-hint"
+                data-error="student-class-error"
+                placeholder="เช่น 1"
+              >
+            </div>
+            <div id="student-class-error" class="error-msg">
+              <span role="img" aria-label="ข้อผิดพลาด">❌</span> กรุณากรอกเลขห้อง ม.6 (ตัวเลข 1-2 หลัก)
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="student-number">
+              เลขที่ <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <span id="student-number-hint" class="hint">กรอกเป็นเลข 2 หลัก เช่น 01, 02, 15</span>
+            <input
+              type="text"
+              id="student-number"
+              name="student_number"
+              required
+              inputmode="numeric"
+              pattern="\d{2}"
+              maxlength="2"
+              enterkeyhint="done"
+              aria-describedby="student-number-hint"
+              data-error="student-number-error"
+              placeholder="เช่น 01, 02"
+            >
+            <div id="student-number-error" class="error-msg">
+              <span role="img" aria-label="ข้อผิดพลาด">❌</span> กรุณากรอกเลขที่ 2 หลัก เช่น 01, 02, 15
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="start-exam-btn" class="btn btn--primary btn--full">
+          เริ่มทำข้อสอบ (เข้าสู่โหมดเต็มจอ)
+        </button>
+      </form>
+    </section>
+
+    <!-- ================================================================
+         หน้าจอที่ 2: หน้าทำข้อสอบ 10 ข้อ (ถูกล็อกจนกว่าจะครบ)
+         ================================================================ -->
+    <section id="view-exam" hidden aria-labelledby="question-heading">
+      <div class="exam-progress-row">
+        <div>
+          <strong id="progress-text">ข้อที่ 1 จาก 10</strong>
+          <progress id="exam-progress-bar" max="10" value="1" class="visually-hidden">1 จาก 10</progress>
+        </div>
+        <div id="step-dots" class="step-dots" aria-label="ความคืบหน้าข้อสอบ"></div>
+      </div>
+
+      <article class="card">
+        <div class="question-meta">
+          <span id="question-number-badge" class="badge badge--primary">ข้อที่ 1</span>
+          <span class="badge badge--neutral">1 คะแนน | เวลา 2 นาที</span>
+        </div>
+
+        <h2 id="question-heading" class="question-title" tabindex="-1">กำลังโหลดโจทย์...</h2>
+
+        <!-- กล่องโค้ดตัวอย่างสำหรับข้อ 6 และข้อ 7-9 (พื้นที่สีแดง/เขียว/น้ำเงิน) -->
+        <div id="question-code-container" hidden></div>
+
+        <form id="answer-form" class="form-grid" novalidate aria-labelledby="question-heading">
+          <div class="field">
+            <label for="answer-input">
+              คำตอบของคุณ <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <span id="answer-hint" class="hint">พิมพ์คำตอบที่ถูกต้อง</span>
+            <input
+              type="text"
+              id="answer-input"
+              name="answer"
+              class="code-input"
+              required
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              aria-describedby="answer-hint"
+              data-error="answer-error"
+              placeholder="พิมพ์คำตอบที่นี่..."
+            >
+            <div id="answer-error" class="error-msg">
+              <span role="img" aria-label="ข้อผิดพลาด">❌</span> กรุณาพิมพ์คำตอบก่อนบันทึกและไปข้อถัดไป
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+            <button type="submit" id="next-question-btn" class="btn btn--primary">
+              บันทึกและไปข้อถัดไป →
+            </button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- ================================================================
+         หน้าจอที่ 3: สรุปผลคะแนน (ไม่แสดงเฉลย)
+         ================================================================ -->
+    <section id="view-result" class="card result-card" hidden aria-labelledby="result-heading">
+      <div class="badge badge--success" style="margin-bottom: 0.75rem;">
+        ✓ ส่งข้อสอบเรียบร้อยแล้ว • ปลดล็อกหน้าจอแล้ว
+      </div>
+      <h1 id="result-heading" style="margin: 0.25rem 0 0.5rem;">บันทึกผลสอบสำเร็จ</h1>
+      <p style="margin: 0; color: var(--text-muted);">
+        ระบบได้ส่งข้อมูลชื่อ ชั้น เลขที่ คำตอบ และคะแนนไปยังครูผู้สอนเรียบร้อยแล้ว
+      </p>
+
+      <div class="score-circle" aria-label="คะแนนรวมที่ได้">
+        <span id="result-score" class="score-value">0</span>
+        <span class="score-max">เต็ม 10 คะแนน</span>
+      </div>
+
+      <div id="result-meta-grid" class="result-meta-grid"></div>
+
+      <div class="banner banner--info" style="text-align: start;">
+        <span aria-hidden="true">ℹ️</span>
+        <div>
+          <strong>หมายเหตุ:</strong> ระบบแสดงเฉพาะคะแนนรวมและไม่แสดงเฉลยรายข้อเพื่อป้องกันการเปิดเผยข้อสอบ
+          ขณะนี้คุณสามารถปิดหน้าต่างหรือออกจากโหมดเต็มจอได้ตามปกติ
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.25rem;">
+        <button type="button" id="exit-fullscreen-btn" class="btn btn--secondary" hidden>
+          ออกจากโหมดเต็มจอ
+        </button>
+        <button type="button" id="new-student-btn" class="btn btn--primary">
+          กลับหน้าแรก (สำหรับนักเรียนคนถัดไป)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer">
+    ระบบสอบข้อเขียนภาษา Python • ขับเคลื่อนด้วย GitHub Pages + Supabase
+  </footer>
+
+  <!-- ================================================================
+       Native <dialog> Modals (ไม่ใช้ role="dialog" หรือ aria-modal ซ้ำซ้อน)
+       ================================================================ -->
+
+  <!-- Modal 1: เตือนเมื่อพยายามออกจากโหมดเต็มจอ / สลับหน้าต่างขณะสอบ -->
+  <dialog id="lock-warning-dialog" closedby="none" aria-labelledby="lock-warning-title">
+    <h1 id="lock-warning-title" class="dialog-title" style="color: var(--danger);">
+      ⚠️ ตรวจพบการออกจากหน้าจอสอบ
+    </h1>
+    <div class="dialog-body">
+      <p id="lock-warning-message" style="margin-top: 0;">
+        ระบบไม่อนุญาตให้ปิดหรือออกจากหน้าจอสอบจนกว่าจะทำครบทั้ง 10 ข้อ
+      </p>
+      <p style="margin-bottom: 0;">
+        <strong>เวลาข้อสอบยังคงนับถอยหลังต่อเนื่อง</strong> และเหตุการณ์นี้ถูกบันทึกในรายงานส่งครูแล้ว
+        (<span id="violation-counter-text">0 ครั้ง</span>)
+      </p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="resume-fullscreen-btn" class="btn btn--danger btn--full" autofocus>
+        กลับเข้าสู่โหมดเต็มจอและทำข้อสอบต่อ
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Modal 2: แจ้งเตือนเมื่อส่งผลสอบไม่สำเร็จ (ให้ลองส่งใหม่โดยไม่เสียข้อมูล) -->
+  <dialog id="submit-error-dialog" closedby="none" aria-labelledby="submit-error-title">
+    <h1 id="submit-error-title" class="dialog-title" style="color: var(--danger);">
+      ไม่สามารถเชื่อมต่อฐานข้อมูลได้
+    </h1>
+    <div class="dialog-body">
+      <p id="submit-error-detail" style="margin-top: 0;">
+        เกิดข้อผิดพลาดในการส่งผลสอบ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วกดลองส่งใหม่อีกครั้ง
+      </p>
+      <p style="margin-bottom: 0;">คำตอบและคะแนนของคุณยังถูกเก็บรักษาไว้ครบถ้วน</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="retry-submit-btn" class="btn btn--primary btn--full" autofocus>
+        ลองส่งผลสอบอีกครั้ง
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Polite live region สำหรับประกาศข้อความแจ้งเตือนต่อ Screen Reader -->
+  <div id="sr-announcer" aria-live="polite" class="visually-hidden"></div>
+
+  <script type="module" src="js/exam.js"></script>
+</body>
+</html>
